@@ -18,7 +18,7 @@ export default function Identity() {
   return (
     <section
       id="identity"
-      className="relative border-t border-white/5 py-12 md:py-20"
+      className="relative overflow-x-clip border-t border-white/5 py-12 md:py-20"
     >
       {/* Marquee band (GSAP-driven, skews with scroll velocity) */}
       <Marquee items={marqueeItems} />
@@ -35,10 +35,14 @@ export default function Identity() {
             as="h2"
             className="statement text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-chalk md:text-5xl"
           >
-            I turn ideas into interfaces that feel obvious and unforgettable.
+            I turn ideas into interfaces that feel real, obvious and
+            unforgettable.
           </Reveal>
 
-          <Reveal className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-10" delay={120}>
+          <Reveal
+            className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-10"
+            delay={120}
+          >
             <p className="text-balance leading-relaxed text-bone-dim">
               From Swiss law to architecture, from SaaS to the immersive, I work
               where technology meets a real-world need. Every project is a

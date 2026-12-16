@@ -85,29 +85,38 @@ export default function Hero() {
         "(prefers-reduced-motion: no-preference) and (min-height: 500px)",
         () => {
           const canvas = section.querySelector("canvas")!;
+          const context = canvas.getContext("webgl2", {
+            alpha: true,
+            antialias: true,
+          });
+          if (!context) return;
+          const request = new AbortController();
           let cancelled = false;
           let cleanup: (() => void) | undefined;
           const stop = () => {
             cancelled = true;
+            request.abort();
             cleanup?.();
             cleanup = undefined;
             section.classList.remove("journey-ready");
             ScrollTrigger.refresh();
           };
           canvas.addEventListener("webglcontextlost", stop);
-          async function start() {
-            const { createJourney } = await import("../lib/journey");
-            await document.fonts.ready;
+          async function start(gl: WebGL2RenderingContext) {
+            const [{ createJourney }, data] = await Promise.all([
+              import("../lib/journey"),
+              fetch("/veil.bin", { signal: request.signal }).then(
+                (response) => {
+                  if (!response.ok) throw new Error("Cloth unavailable");
+                  return response.arrayBuffer();
+                },
+              ),
+              document.fonts.ready,
+            ]);
             if (cancelled) return;
-            const context = canvas.getContext("webgl2", {
-              alpha: true,
-              antialias: true,
-            });
-            if (!context) return;
-            const scene = createJourney(canvas, context);
-            const state = { travel: 0, light: 0, pop: 0, lift: 0 };
-            const draw = () =>
-              scene.draw(state.travel, state.light, state.pop, state.lift);
+            const scene = createJourney(canvas, gl, data);
+            const state = { time: 0 };
+            const draw = () => scene.draw(state.time);
             const story = gsap.timeline({ paused: true, onUpdate: draw });
             cleanup = () => {
               story.scrollTrigger?.kill();
@@ -131,32 +140,23 @@ export default function Hero() {
                 0,
               )
               .to(
+                select(".hero-caption, .hero-cue"),
+                { y: 320, duration: 1.2, ease: "power2.in" },
+                0,
+              )
+              .to(
                 select(".hero-avatar-wrap"),
                 { scale: 1.5, opacity: 0, duration: 1.05 },
                 0,
               )
               .to(select(".intro"), { autoAlpha: 0, duration: 0.24 }, 1.22)
-              .to(state, { travel: 7, duration: 7, ease: "none" }, 0)
-              .to(state, { light: 0.96, duration: 1 }, 0.35)
-              .to(state, { light: 0, duration: 0.65 }, 5.85);
-            story
-              .to(state, { pop: 1, ease: "power3.out", duration: 0.42 }, 5.5)
-              .to(state, { lift: 1, ease: "none", duration: 2.25 }, 6.55);
-            write(
-              story,
-              Array.from(
-                section.querySelectorAll<SVGPathElement>(".last-word path"),
-              ),
-              7.82,
-              1.67,
-            );
-            story.to({}, { duration: 0.51 });
+              .to(state, { time: 18, duration: 18, ease: "none" }, 0);
             ScrollTrigger.create({
               trigger: section,
               start: "top top",
               end: "bottom bottom",
               animation: story,
-              scrub: 0.32,
+              scrub: 0.55,
               onRefresh: () => {
                 scene.resize();
                 draw();
@@ -165,7 +165,9 @@ export default function Hero() {
             ScrollTrigger.refresh();
             if (keepPosition) anchor.scrollIntoView({ behavior: "instant" });
           }
-          start().catch(stop);
+          start(context).catch(() => {
+            if (!cancelled) stop();
+          });
           return () => {
             canvas.removeEventListener("webglcontextlost", stop);
             stop();
@@ -182,25 +184,12 @@ export default function Hero() {
       <div className="journey-stage">
         <div className="intro relative flex h-full flex-col overflow-hidden px-6 pb-7 pt-8 md:px-10 md:pb-10 md:pt-12">
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.17em] text-bone-dim md:text-xs">
+            <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-bone-dim min-[375px]:tracking-[0.17em] md:text-xs">
               <span className="hero-left flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14]" />
                 Available — 2026
               </span>
-              <nav
-                aria-label="Portfolio"
-                className="hero-right flex gap-3 sm:gap-6"
-              >
-                <a className="py-2 hover:text-white" href="#work">
-                  <span className="hidden sm:inline">Selected </span>work
-                </a>
-                <a className="py-2 hover:text-white" href="#art">
-                  Art
-                </a>
-                <a className="py-2 hover:text-white" href="#live">
-                  Live
-                </a>
-              </nav>
+              <span className="hero-right py-2">Neuchâtel · Suisse</span>
             </div>
             <div className="relative flex flex-1 items-center justify-center">
               <div className="hero-avatar-wrap glow-radial absolute inset-0" />
@@ -218,25 +207,14 @@ export default function Hero() {
                 />
               </div>
             </div>
-            <div className="flex flex-col items-center gap-5 text-center md:flex-row md:items-end md:justify-between md:text-left">
-              <div className="hero-left">
-                <p className="role mx-auto w-[min(79vw,345px)] text-bone md:mx-0 md:w-[min(39vw,412px)]">
-                  <span className="sr-only">Creative Developer</span>
-                  <Lettering role />
-                </p>
-                <p className="typewriter mx-auto font-mono text-sm uppercase text-chalk md:mx-1">
-                  <span className="typed">Joey Montani</span>
-                  <span aria-hidden="true" className="cursor" />
-                </p>
-              </div>
-              <p className="hero-right max-w-sm text-balance text-sm leading-relaxed text-bone-dim">
-                Digital creator working across{" "}
-                <span className="text-chalk">
-                  visuals, software and digital art.
-                </span>
-                <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.25em]">
-                  Neuchâtel · CH
-                </span>
+            <div className="hero-caption flex flex-col items-center">
+              <p className="role w-[min(79vw,345px)] text-white md:w-[min(39vw,412px)]">
+                <span className="sr-only">Creative Developer</span>
+                <Lettering />
+              </p>
+              <p className="typewriter font-mono text-sm uppercase text-white">
+                <span className="typed">Joey Montani</span>
+                <span aria-hidden="true" className="cursor" />
               </p>
             </div>
           </div>
@@ -253,7 +231,7 @@ export default function Hero() {
                 behavior: "smooth",
               });
             }}
-            className="hero-right mx-auto mt-6 p-2 font-mono text-[10px] uppercase tracking-[0.3em] text-bone-dim hover:text-white"
+            className="hero-cue mx-auto mt-6 p-2 font-mono text-[10px] uppercase tracking-[0.3em] text-bone-dim hover:text-white"
           >
             ↓ Scroll
           </a>
@@ -262,11 +240,6 @@ export default function Hero() {
           className="story pointer-events-none absolute inset-0 hidden"
           aria-hidden="true"
         >
-          <div className="last-word absolute inset-0 grid place-items-center">
-            <div className="w-[min(78vw,68svh,650px)] -rotate-3 text-chalk">
-              <Lettering />
-            </div>
-          </div>
           <canvas className="absolute inset-0 h-full w-full" />
         </div>
       </div>

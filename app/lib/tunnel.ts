@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createParticleType } from "./particleType";
 
 const stride = 15.4;
 const readDistance = 4.15;
@@ -87,97 +88,146 @@ function makeShell() {
   return new THREE.Mesh(geometry, material);
 }
 
+const smooth = THREE.MathUtils.smoothstep;
+
+// Progress advances with native scrolling, but forward movement stops long
+// enough to read. A second clock keeps the suspended type alive at rest.
+function stationAt(time: number) {
+  return (
+    -5 +
+    15.5 * smooth(time, 0, 2.95) +
+    stride * smooth(time, 4.87, 7.16) +
+    14 * smooth(time, 9.12, 11.38)
+  );
+}
+
 function makePhrase(lines: string[], family: string, index: number) {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d")!;
-  const font = `600 260px ${family}, sans-serif`;
-  ctx.font = font;
-  const width = Math.max(...lines.map((line) => ctx.measureText(line).width));
-  canvas.width = Math.ceil(width + 140);
-  canvas.height = lines.length * 248 + 120;
-  ctx.font = font;
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#fffefa";
-  ctx.shadowBlur = 40;
-  ctx.shadowColor = "#000";
-  lines.forEach((line, i) =>
-    ctx.fillText(line, canvas.width / 2, 270 + 248 * i),
-  );
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  const material = new THREE.MeshBasicMaterial({
-    map,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, canvas.height / canvas.width),
-    material,
-  );
+  const type = createParticleType(lines, family, index);
   const station = 10.5 + stride * index;
   const pose = new THREE.PerspectiveCamera();
   placeCamera(pose, station);
-  mesh.position.copy(centre(station + readDistance));
-  mesh.quaternion.copy(pose.quaternion);
-  mesh.rotateZ(index ? -0.035 : 0.035);
-  mesh.renderOrder = 1;
-  const distance = mesh.position.distanceTo(pose.position);
+  const anchor = centre(station + readDistance);
+  const distance = anchor.distanceTo(pose.position);
   const frame = 2 * distance * Math.tan((fov * PI) / 360);
+  const start = index ? 5.65 : 1.35;
+  const arrival = index ? 7.16 : 2.95;
+  const release = index ? 9.12 : 4.87;
+  let pixels = 0;
+  let scale = 1;
 
   return {
-    mesh,
-    resize(aspect: number) {
-      // Fixed size in world space. Only the viewport changes the typesetting.
-      mesh.scale.setScalar(
-        Math.min(frame * aspect * (index ? 0.74 : 0.68), index ? 5.7 : 5.1),
+    mesh: type.group,
+    resize(aspect: number, pixelWidth: number) {
+      scale = Math.min(
+        frame * aspect * (index ? 0.81 : 0.76),
+        index ? 6.1 : 5.7,
       );
+      pixels = (pixelWidth * scale) / (frame * aspect);
     },
-    update(s: number, light: number) {
-      const remaining = station + readDistance - s;
-      const smooth = THREE.MathUtils.smoothstep;
-      material.opacity =
-        light * smooth(remaining, 0.06, 0.95) * (1 - smooth(remaining, 6, 12));
-      mesh.visible = material.opacity > 0;
+    update(time: number, clock: number, light: number) {
+      const assembly = smooth(time, start, arrival);
+      const burst = THREE.MathUtils.clamp((time - release) / 0.92, 0, 1);
+      const opacity = light * smooth(time, start - 0.34, start + 0.6);
+      type.update(assembly, burst, clock, opacity, pixels);
+      const { group } = type;
+      if (!group.visible) return;
+      const t = clock * 0.82 + index * 3.1 + time * 0.26;
+      group.position.copy(anchor);
+      group.quaternion.copy(pose.quaternion);
+      group.scale.setScalar(scale);
+      group.translateX(0.026 * scale * sin(t));
+      group.translateY(0.023 * scale * cos(t * 0.85));
+      group.translateZ(0.13 * sin(t * 0.71));
+      group.rotateX(0.075 * sin(t * 0.57));
+      group.rotateY(0.092 * cos(t * 0.62));
+      group.rotateZ(0.029 * sin(t * 0.82));
     },
-    dispose() {
-      mesh.geometry.dispose();
-      material.dispose();
-      map.dispose();
-    },
+    dispose: type.dispose,
   };
+}
+
+function dustField() {
+  const dots = new THREE.BufferGeometry();
+  const data = [];
+  for (let i = 0; i < 3200; i++) {
+    const s = i * 0.016 - 5;
+    const c = centre(s);
+    const r = 2.75 * Math.sqrt((i * 0.41421356237) % 1);
+    data.push(c.x + r * cos(2.4 * i), c.y + r * sin(2.4 * i), -s);
+  }
+  dots.setAttribute("position", new THREE.Float32BufferAttribute(data, 3));
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      clock: { value: 0 },
+      light: { value: 0 },
+      density: { value: 1 },
+    },
+    vertexShader: `
+      uniform float clock,light,density;
+      varying float brightness;
+      void main(){
+        float phase = position.x*47. + position.z*64.;
+        vec3 p = position + .065*vec3(sin(phase+clock),cos(phase-clock*.7),sin(phase+clock*.45));
+        vec4 eye = modelViewMatrix*vec4(p,1.);
+        gl_Position = projectionMatrix*eye;
+        float d = -eye.z;
+        gl_PointSize = density * clamp(6./max(.1,d),1.35,5.);
+        brightness = (.32+.26*sin(clock+phase))*light*smoothstep(.15,1.,d)*(1.-smoothstep(4.,14.,d));
+      }
+    `,
+    fragmentShader: `
+      varying float brightness;
+      void main(){
+        gl_FragColor=vec4(vec3(1.),brightness*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5))));
+      }
+    `,
+  });
+  const points = new THREE.Points(dots, material);
+  points.renderOrder = 1;
+  return points;
 }
 
 export function createTunnel(family: string) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.04, 48);
   const shell = makeShell();
+  const dust = dustField();
   const signs = [
     makePhrase(["I turn ideas"], family, 0),
-    makePhrase(["into interfaces", "that feel"], family, 1),
+    makePhrase(["into interfaces", "that feel real"], family, 1),
   ];
-  scene.add(shell, ...signs.map((sign) => sign.mesh));
+  scene.add(shell, dust, ...signs.map((sign) => sign.mesh));
 
   return {
-    resize(aspect: number) {
+    resize(aspect: number, width: number, ratio: number) {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      signs.forEach((sign) => sign.resize(aspect));
+      dust.material.uniforms.density.value = ratio;
+      signs.forEach((sign) => sign.resize(aspect, width * ratio));
     },
-    draw(renderer: THREE.WebGLRenderer, time: number, light: number) {
-      // Slow down to read each sign, then accelerate straight through its plane.
-      const beat = (time - 2.08) / 2.2;
-      const s = 10.5 + stride * beat - 2.19 * sin(2 * PI * beat);
+    draw(
+      renderer: THREE.WebGLRenderer,
+      time: number,
+      light: number,
+      clock: number,
+    ) {
+      const s = stationAt(time);
       placeCamera(camera, s);
-      shell.material.uniforms.travel.value = s;
+      shell.material.uniforms.travel.value = s + 0.38 * sin(clock * 0.56);
       shell.material.uniforms.intensity.value = light;
-      signs.forEach((sign) => sign.update(s, light));
+      dust.material.uniforms.clock.value = clock;
+      dust.material.uniforms.light.value = light;
+      signs.forEach((sign) => sign.update(time, clock, light));
       renderer.render(scene, camera);
     },
     dispose() {
       shell.geometry.dispose();
       shell.material.dispose();
+      dust.geometry.dispose();
+      dust.material.dispose();
       signs.forEach((sign) => sign.dispose());
     },
   };

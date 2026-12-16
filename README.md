@@ -9,11 +9,12 @@ Dark, "negative" identity: near-black background, light type, a giant centered w
 - [Next.js 14](https://nextjs.org/) (App Router)
 - [Tailwind CSS](https://tailwindcss.com/)
 - Three.js and GSAP for the scroll sequence, with a static version for reduced motion and devices without WebGL 2
-- Syne, Space Mono and Inter for interface text. Sedgwick Ave Display and Herr Von Muellerhoff provide the two animated lettering styles via `next/font`.
+- Syne, Space Mono and Inter for interface text. Sedgwick Ave Display provides the white graffiti lettering via `next/font`.
 
 ## Sections
 
-- **Hero** — wordmark + 3D avatar, role & tagline
+- **Hero** — wordmark, 3D avatar, graffiti lettering and typewriter name
+- **Journey** — a winding particle tunnel, printed fabric and extruded Syne lettering
 - **Identity** — manifesto, skills marquee, stats
 - **Work** — selected projects, filtered by Digital art, SaaS and Fun
 - **Digital art and press** — AR collaborations, exhibition credits and coverage
@@ -29,6 +30,8 @@ npm run dev      # http://localhost:3000
 npm run build    # production build
 npm run start    # serve the production build
 ```
+
+The cloth simulation is precomputed so it can play forwards and backwards as the visitor scrolls. Run `node scripts/bake-cloth.mjs` to rebuild `public/veil.bin` after changing the physics or the letter outlines. Three.js interpolates the poses and lights the mesh in the browser.
 
 ## Featured work
 

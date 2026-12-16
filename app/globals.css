@@ -93,7 +93,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
   .journey-ready {
-    height: 520svh;
+    height: 965svh;
   }
   .journey-ready .journey-stage {
     position: sticky;
@@ -101,6 +101,13 @@
   }
   .journey-ready .story {
     display: block;
+  }
+  .journey-ready .story canvas.studio {
+    background: radial-gradient(
+      ellipse 66% 40% at 50% 50%,
+      #262629,
+      transparent 100%
+    );
   }
   .journey-ready + #identity .statement {
     @apply sr-only;
@@ -140,6 +147,12 @@
   }
 }
 
+@media (min-height: 641px) and (max-width: 767px) {
+  .intro .hero-caption {
+    margin-bottom: 5.5rem;
+  }
+}
+
 @media (max-height: 640px) {
   .intro {
     padding-block: 0.75rem;
@@ -149,8 +162,5 @@
   }
   .intro .role {
     max-width: 240px;
-  }
-  .intro p.hero-right {
-    display: none;
   }
 }
