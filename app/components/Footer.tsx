@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="relative mx-auto max-w-7xl">
         <Reveal>
           <span className="font-mono text-xs uppercase tracking-[0.25em] text-bone-faint">
-            (04) — Contact
+            (06) — Contact
           </span>
         </Reveal>
 
@@ -45,7 +45,7 @@ export default function Footer() {
                 Aptiq
               </a>
               <a
-                href="https://www.linkedin.com/"
+                href="https://www.linkedin.com/in/joeymontani/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="transition-colors hover:text-chalk"
@@ -53,7 +53,7 @@ export default function Footer() {
                 LinkedIn
               </a>
               <a
-                href="https://github.com/"
+                href="https://github.com/Joenvyme"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="transition-colors hover:text-chalk"

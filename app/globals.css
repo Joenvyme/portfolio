@@ -57,16 +57,6 @@
     text-wrap: balance;
   }
 
-  .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-      transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
 
   .glow-radial {
     background: radial-gradient(
@@ -74,20 +64,6 @@
       rgba(232, 226, 213, 0.1) 0%,
       rgba(232, 226, 213, 0) 70%
     );
-  }
-
-  .hero-word-outline {
-    -webkit-text-stroke: 2px white;
-    -webkit-text-fill-color: transparent;
-    text-stroke: 2px white;
-    paint-order: stroke fill;
-  }
-
-  @media (max-width: 768px) {
-    .hero-word-outline {
-      -webkit-text-stroke: 1.5px white;
-      text-stroke: 1.5px white;
-    }
   }
 }
 
@@ -100,8 +76,65 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .reveal {
-    opacity: 1;
-    transform: none;
+}
+
+@layer components {
+  .section-label {
+    @apply font-mono text-xs uppercase tracking-[0.22em] text-bone-dim;
+  }
+  .section-heading {
+    @apply mt-3 font-display text-4xl font-semibold leading-tight tracking-tight md:text-6xl;
+  }
+}
+
+.journey-stage {
+  height: max(500px, 100svh);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
+  .journey-ready {
+    height: 520svh;
+  }
+  .journey-ready .journey-stage {
+    position: sticky;
+    top: 0;
+  }
+  .journey-ready .story {
+    display: block;
+  }
+  .journey-ready + #identity .statement {
+    @apply sr-only;
+  }
+}
+
+.chapter {
+  @apply absolute inset-0 grid place-content-center text-center font-display font-semibold leading-none tracking-tight;
+  font-size: min(10vw, 14vh, 8rem);
+  text-shadow:
+    0 3px 30px #000,
+    0 0 80px #000;
+  background: radial-gradient(ellipse at center, #0a0a0bc9, transparent 62%);
+}
+
+.hero-outline {
+  mask: url("/3D Head_no-background.png") center / min(37vw, 53svh, 480px) auto
+    no-repeat;
+  -webkit-text-stroke: 1.4px rgba(245, 244, 240, 0.8);
+  color: transparent;
+}
+
+@media (max-height: 640px) {
+  .intro {
+    padding-block: 0.75rem;
+  }
+  .intro > a {
+    margin-top: 0.25rem;
+  }
+  .intro .role {
+    max-width: 240px;
+  }
+  .intro p.hero-right {
+    display: none;
   }
 }

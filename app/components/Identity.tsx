@@ -1,3 +1,4 @@
+import { projects } from "./data";
 import Reveal from "./Reveal";
 import Marquee from "./Marquee";
 
@@ -15,7 +16,10 @@ const marqueeItems = [
 
 export default function Identity() {
   return (
-    <section id="identity" className="relative border-t border-white/5 py-20 md:py-40">
+    <section
+      id="identity"
+      className="relative border-t border-white/5 py-12 md:py-20"
+    >
       {/* Marquee band (GSAP-driven, skews with scroll velocity) */}
       <Marquee items={marqueeItems} />
 
@@ -27,15 +31,14 @@ export default function Identity() {
         </Reveal>
 
         <div className="md:col-span-9">
-          <Reveal as="h2" className="text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-chalk md:text-5xl">
-            I turn complex ideas into interfaces that feel obvious — and
-            unforgettable.
+          <Reveal
+            as="h2"
+            className="statement text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-chalk md:text-5xl"
+          >
+            I turn ideas into interfaces that feel obvious and unforgettable.
           </Reveal>
 
-          <Reveal
-            className="mt-10 grid gap-10 sm:grid-cols-2"
-            delay={120}
-          >
+          <Reveal className="mt-8 grid gap-5 sm:grid-cols-2 sm:gap-10" delay={120}>
             <p className="text-balance leading-relaxed text-bone-dim">
               From Swiss law to architecture, from SaaS to the immersive, I work
               where technology meets a real-world need. Every project is a
@@ -48,9 +51,15 @@ export default function Identity() {
             </p>
           </Reveal>
 
-          <Reveal className="mt-14 flex flex-wrap gap-x-10 gap-y-6 sm:gap-x-12" delay={200}>
+          <Reveal
+            className="mt-14 flex flex-wrap gap-x-10 gap-y-6 sm:gap-x-12"
+            delay={200}
+          >
             {[
-              { k: "05+", v: "Products shipped" },
+              {
+                k: `${String(projects.length).padStart(2, "0")}+`,
+                v: "Products shipped",
+              },
               { k: "100%", v: "Concept → Live" },
               { k: "∞", v: "Iterations" },
             ].map((stat) => (

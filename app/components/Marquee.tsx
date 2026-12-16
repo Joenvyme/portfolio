@@ -9,6 +9,7 @@ export default function Marquee({ items }: { items: string[] }) {
 
   useGSAP(
     () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       // Infinite horizontal loop (track is duplicated, so move by -50%)
       const loop = gsap.to(track.current, {
         xPercent: -50,
@@ -16,11 +17,6 @@ export default function Marquee({ items }: { items: string[] }) {
         duration: 24,
         repeat: -1,
       });
-
-      const reduce = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (reduce) return;
 
       // Skew the band according to scroll velocity
       const proxy = { skew: 0 };
@@ -56,7 +52,7 @@ export default function Marquee({ items }: { items: string[] }) {
   return (
     <div
       ref={outer}
-      className="mb-16 select-none overflow-hidden border-y border-white/5 py-5 md:mb-24"
+      className="mb-10 select-none overflow-hidden border-y border-white/5 py-5 md:mb-14"
     >
       <div
         ref={track}

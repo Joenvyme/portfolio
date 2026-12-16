@@ -7,55 +7,48 @@ type RevealProps = {
   children: ReactNode;
   className?: string;
   delay?: number;
-  as?: keyof JSX.IntrinsicElements;
+  as?: "div" | "h2";
 };
 
 export default function Reveal({
   children,
   className = "",
   delay = 0,
-  as = "div",
+  as: Tag = "div",
 }: RevealProps) {
-  const ref = useRef<HTMLElement | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      const el = ref.current;
-      if (!el) return;
-
-      const reduce = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
-      if (reduce) {
-        gsap.set(el, { opacity: 1, y: 0 });
+      const element = ref.current;
+      if (
+        !element ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
         return;
-      }
-
-      gsap.fromTo(
-        el,
-        { opacity: 0, y: 36 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1,
-          ease: "power3.out",
-          delay: delay / 1000,
-          scrollTrigger: {
-            trigger: el,
-            start: "top 88%",
-            once: true,
-          },
+      // Keep reveals aligned when project filters or the exhibition archive change height.
+      const reveal = gsap.from(element, {
+        paused: true,
+        opacity: 0,
+        y: 30,
+        duration: 0.85,
+        ease: "power3.out",
+        delay: delay / 1000,
+      });
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          reveal.play();
+          observer.disconnect();
         }
-      );
+      });
+      observer.observe(element);
+      return () => observer.disconnect();
     },
-    { scope: ref, dependencies: [] }
+    { scope: ref },
   );
 
-  const Tag = as as any;
-
   return (
-    <Tag ref={ref} className={className} style={{ opacity: 0 }}>
+    <Tag ref={ref} className={className}>
       {children}
     </Tag>
   );

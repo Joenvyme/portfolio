@@ -2,192 +2,317 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { gsap, useGSAP } from "../lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "../lib/gsap";
+import Handwriting from "./Handwriting";
+
+function Wordmark() {
+  return (
+    <span className="hero-word select-none whitespace-nowrap font-display text-[clamp(2rem,9.3vw,8rem)] font-extrabold leading-[0.85] tracking-tightest">
+      <span className="hero-left inline-block">JOEN</span>
+      <span className="hero-right inline-block">VYME</span>
+    </span>
+  );
+}
+
+function write(
+  timeline: gsap.core.Timeline,
+  paths: SVGPathElement[],
+  at: number,
+  duration: number,
+) {
+  const lengths = paths.map((path) => path.getTotalLength());
+  const total = lengths.reduce((a, b) => a + b, 0);
+  paths.forEach((path, i) => {
+    const time = (duration * lengths[i]) / total;
+    timeline.fromTo(
+      path,
+      { strokeDasharray: 1, strokeDashoffset: 1, visibility: "hidden" },
+      {
+        strokeDashoffset: 0,
+        visibility: "visible",
+        ease: "none",
+        duration: time,
+      },
+      at,
+    );
+    at += time;
+  });
+}
 
 export default function Hero() {
-  const root = useRef<HTMLElement | null>(null);
+  const root = useRef<HTMLElement>(null);
 
   useGSAP(
     () => {
-      const reduce = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
-      if (reduce) {
-        gsap.set(".hero-status, .hero-avatar, .hero-word, .hero-word-outline, .hero-sub, .hero-cue", {
-          opacity: 1,
-          y: 0,
-          yPercent: 0,
-          scale: 1,
-        });
-        return;
-      }
-
-      // Entrance timeline
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.fromTo(
-        ".hero-status",
-        { y: -16, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.7 }
-      )
-        .fromTo(
-          ".hero-avatar",
-          { scale: 0.82, opacity: 0, y: 24 },
-          { scale: 1, opacity: 1, y: 0, duration: 1.1, ease: "back.out(1.4)" },
-          "-=0.15"
-        )
-        .fromTo(
-          ".hero-word, .hero-word-outline",
-          { yPercent: 45, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 1.1, ease: "power4.out" },
-          "-=0.85"
-        )
-        .fromTo(
-          ".hero-sub",
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.8 },
-          "-=0.55"
-        )
-        .fromTo(
-          ".hero-cue",
-          { opacity: 0 },
-          { opacity: 1, duration: 0.6 },
-          "-=0.25"
+      const section = root.current!;
+      const select = gsap.utils.selector(section);
+      const media = gsap.matchMedia();
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        const intro = gsap.timeline();
+        intro
+          .from(select(".hero-avatar"), {
+            scale: 0.87,
+            opacity: 0,
+            duration: 0.8,
+            ease: "power3.out",
+          })
+          .from(select(".hero-word"), { opacity: 0, duration: 0.65 }, 0.15);
+        write(
+          intro,
+          Array.from(section.querySelectorAll<SVGPathElement>(".role path")),
+          0.5,
+          1.65,
         );
-
-      // Parallax on scroll
-      const st = {
-        trigger: root.current!,
-        start: "top top",
-        end: "bottom top",
-        scrub: 0.6,
-      };
-      gsap.to(".hero-avatar", { y: -70, ease: "none", scrollTrigger: st });
-      gsap.to(".hero-word, .hero-word-outline", { y: 44, ease: "none", scrollTrigger: st });
-      gsap.to(".hero-glow", { opacity: 0.3, ease: "none", scrollTrigger: st });
-      
-      // Animate mask position to follow avatar (avatar moves -70, text moves +44, diff = -114)
-      gsap.to(".hero-mask", { 
-        y: -114, // Offset to keep mask aligned with avatar
-        ease: "none", 
-        scrollTrigger: st 
+        intro
+          .from(
+            select(".typed span"),
+            { display: "none", duration: 0.01, stagger: 0.085 },
+            2.25,
+          )
+          .fromTo(
+            select(".cursor"),
+            { opacity: 0 },
+            { opacity: 1, duration: 0.01 },
+            2.2,
+          )
+          .to(select(".cursor"), {
+            opacity: 0,
+            duration: 0.38,
+            ease: "steps(1)",
+            repeat: 5,
+            yoyo: true,
+          })
+          .set(select(".cursor"), { opacity: 0 });
       });
+      media.add(
+        "(prefers-reduced-motion: no-preference) and (min-height: 500px)",
+        () => {
+          const canvas = section.querySelector("canvas")!;
+          let cancelled = false;
+          let cleanup: (() => void) | undefined;
+          const stop = () => {
+            cancelled = true;
+            cleanup?.();
+            cleanup = undefined;
+            section.classList.remove("journey-ready");
+            ScrollTrigger.refresh();
+          };
+          canvas.addEventListener("webglcontextlost", stop);
+          async function start() {
+            const { createJourney } = await import("../lib/journey");
+            await document.fonts.ready;
+            if (cancelled) return;
+            const context = canvas.getContext("webgl2", {
+              alpha: true,
+              antialias: true,
+            });
+            if (!context) return;
+            const scene = createJourney(canvas, context);
+            const state = { travel: 0, light: 0, pop: 0, drop: 0 };
+            const draw = () =>
+              scene.draw(state.travel, state.light, state.pop, state.drop);
+            const story = gsap.timeline({ paused: true, onUpdate: draw });
+            cleanup = () => {
+              story.scrollTrigger?.kill();
+              story.revert();
+              scene.dispose();
+            };
+            const anchor = document.getElementById(location.hash.slice(1));
+            const keepPosition =
+              anchor && Math.abs(anchor.getBoundingClientRect().top) < 2;
+            section.classList.add("journey-ready");
+            scene.resize();
+            story
+              .to(
+                select(".hero-left"),
+                { x: "-65vw", duration: 1.45, ease: "power2.in" },
+                0,
+              )
+              .to(
+                select(".hero-right"),
+                { x: "65vw", duration: 1.45, ease: "power2.in" },
+                0,
+              )
+              .to(
+                select(".hero-avatar-wrap"),
+                { scale: 1.5, opacity: 0, duration: 1.05 },
+                0,
+              )
+              .to(select(".intro"), { autoAlpha: 0, duration: 0.24 }, 1.22)
+              .to(state, { travel: 1, duration: 7, ease: "none" }, 0)
+              .to(state, { light: 0.96, duration: 1 }, 0.35)
+              .to(state, { light: 0, duration: 0.65 }, 5.85);
+            select(".chapter").forEach((line, i) => {
+              const time = 1.12 + i * 2.18;
+              story
+                .fromTo(
+                  line,
+                  { opacity: 0, scale: 0.46 },
+                  { opacity: 1, scale: 1, duration: 0.76 },
+                  time,
+                )
+                .to(
+                  line,
+                  { scale: 1.05, duration: 0.76, ease: "none" },
+                  time + 0.76,
+                )
+                .to(
+                  line,
+                  { opacity: 0, scale: 1.7, ease: "power2.in", duration: 0.62 },
+                  time + 1.52,
+                );
+            });
+            story
+              .to(state, { pop: 1, ease: "power3.out", duration: 0.42 }, 5.5)
+              .to(state, { drop: 1, ease: "none", duration: 1.48 }, 7);
+            write(
+              story,
+              Array.from(
+                section.querySelectorAll<SVGPathElement>(".last-word path"),
+              ),
+              8.15,
+              1.46,
+            );
+            story.to({}, { duration: 0.39 });
+            ScrollTrigger.create({
+              trigger: section,
+              start: "top top",
+              end: "bottom bottom",
+              animation: story,
+              scrub: 0.32,
+              onRefresh: () => {
+                scene.resize();
+                draw();
+              },
+            });
+            ScrollTrigger.refresh();
+            if (keepPosition) anchor.scrollIntoView({ behavior: "instant" });
+          }
+          start().catch(stop);
+          return () => {
+            canvas.removeEventListener("webglcontextlost", stop);
+            stop();
+          };
+        },
+      );
+      return () => media.revert();
     },
-    { scope: root, dependencies: [] }
+    { scope: root },
   );
 
   return (
-    <section
-      ref={root}
-      id="top"
-      className="relative flex min-h-svh flex-col overflow-hidden px-6 pb-16 pt-10 md:px-10 md:pt-12"
-    >
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col">
-        {/* Status row */}
-        <div className="hero-status flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.25em] text-bone-faint">
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14]" />
-            Available — 2026
-          </span>
-          <span className="hidden sm:inline">Neuchâtel · CH</span>
-        </div>
-
-        {/* Centerpiece — wordmark behind, avatar in front (text passes behind the head) */}
-        <div className="relative flex flex-1 flex-col items-center justify-center">
-          {/* Ambient glow — centered on the avatar */}
-          <div className="hero-glow glow-radial pointer-events-none absolute left-1/2 top-1/2 h-[80vmin] w-[80vmin] -translate-x-1/2 -translate-y-1/2" />
-
-          {/* Text layers container (both base and outline share same position/animation) */}
-          <div className="relative z-0">
-            {/* Base text layer (normal filled text) */}
-            <h1 className="relative select-none text-center font-display font-extrabold leading-[0.82] tracking-tightest text-chalk">
-              <span
-                className="hero-word block whitespace-nowrap text-[clamp(2.25rem,9.3vw,8rem)]"
-                style={{ opacity: 0 }}
-              >
-                JOENVYME
+    <section ref={root} id="top">
+      <div className="journey-stage">
+        <div className="intro relative flex h-full flex-col overflow-hidden px-6 pb-7 pt-8 md:px-10 md:pb-10 md:pt-12">
+          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.17em] text-bone-dim md:text-xs">
+              <span className="hero-left flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14]" />
+                Available — 2026
               </span>
-            </h1>
-
-            {/* Outline text layer - positioned over base text, masked by avatar shape (desktop only) */}
-            <div 
-              className="hero-mask pointer-events-none absolute inset-0 hidden items-center justify-center md:flex"
-              style={{
-                maskImage: 'url(/3D Head_no-background.png)',
-                maskSize: 'min(360px, 64vw) auto',
-                maskPosition: 'center',
-                maskRepeat: 'no-repeat',
-                WebkitMaskImage: 'url(/3D Head_no-background.png)',
-                WebkitMaskSize: 'min(360px, 64vw) auto',
-                WebkitMaskPosition: 'center',
-                WebkitMaskRepeat: 'no-repeat',
-              }}
-            >
-              <h1 
-                className="select-none text-center font-display font-extrabold leading-[0.82] tracking-tightest"
-                aria-hidden="true"
+              <nav
+                aria-label="Portfolio"
+                className="hero-right flex gap-3 sm:gap-6"
               >
-                <span
-                  className="hero-word-outline block whitespace-nowrap text-[clamp(2.25rem,9.3vw,8rem)]"
-                  style={{ 
-                    opacity: 0,
-                    WebkitTextStroke: '2px white',
-                    WebkitTextFillColor: 'transparent',
-                    color: 'transparent'
-                  }}
-                >
-                  JOENVYME
-                </span>
+                <a className="py-2 hover:text-white" href="#work">
+                  <span className="hidden sm:inline">Selected </span>work
+                </a>
+                <a className="py-2 hover:text-white" href="#art">
+                  Art
+                </a>
+                <a className="py-2 hover:text-white" href="#live">
+                  Live
+                </a>
+              </nav>
+            </div>
+            <div className="relative flex flex-1 items-center justify-center">
+              <div className="hero-avatar-wrap glow-radial absolute inset-0" />
+              <h1 className="flex">
+                <Wordmark />
               </h1>
+              <div className="hero-avatar-wrap pointer-events-none absolute grid place-items-center">
+                <Image
+                  src="/3D Head_no-background.png"
+                  alt=""
+                  width={620}
+                  height={620}
+                  priority
+                  className="hero-avatar h-auto w-[min(60vw,41svh)] animate-float drop-shadow-[0_25px_60px_#0009] md:w-[min(37vw,53svh,480px)]"
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="hero-outline pointer-events-none absolute inset-0 hidden items-center justify-center md:flex"
+              >
+                <Wordmark />
+              </div>
+            </div>
+            <div className="flex flex-col items-center gap-5 text-center md:flex-row md:items-end md:justify-between md:text-left">
+              <div className="hero-left">
+                <p className="role mx-auto w-[min(72vw,330px)] text-chalk md:mx-0 md:w-[min(38vw,400px)]">
+                  <span className="sr-only">Creative Developer</span>
+                  <Handwriting text="Creative Developer" />
+                </p>
+                <p className="mt-1 inline-flex min-h-4 w-[20ch] items-center whitespace-nowrap text-left font-mono text-xs uppercase tracking-[0.28em] text-bone-dim">
+                  <span className="sr-only">Joey Montani</span>
+                  <span aria-hidden="true" className="typed whitespace-pre">
+                    {Array.from("Joey Montani").map((letter, i) => (
+                      <span key={i}>{letter}</span>
+                    ))}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="cursor ml-1 inline-block h-2.5 w-2.5 bg-chalk opacity-0"
+                  />
+                </p>
+              </div>
+              <p className="hero-right max-w-sm text-balance text-sm leading-relaxed text-bone-dim">
+                Digital creator working across{" "}
+                <span className="text-chalk">
+                  visuals, software and digital art.
+                </span>
+                <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.25em]">
+                  Neuchâtel · CH
+                </span>
+              </p>
             </div>
           </div>
-
-          {/* Avatar layer - z-10 */}
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 mb-[-1.5rem] -translate-x-1/2 -translate-y-1/2 md:mb-0">
-            <div className="hero-avatar" style={{ opacity: 0 }}>
-              <Image
-                src="/3D Head_no-background.png"
-                alt="Joenvyme — 3D avatar"
-                width={620}
-                height={620}
-                priority
-                className="animate-float h-auto w-[64vw] max-w-[360px] drop-shadow-[0_25px_70px_rgba(0,0,0,0.8)] md:w-[37vw] md:max-w-[480px]"
-              />
-            </div>
-          </div>
+          <a
+            href="#identity"
+            onClick={(event) => {
+              const section = root.current!;
+              if (!section.classList.contains("journey-ready")) return;
+              event.preventDefault();
+              const distance =
+                section.offsetHeight - section.firstElementChild!.clientHeight;
+              window.scrollTo({
+                top: section.offsetTop + distance * 0.21,
+                behavior: "smooth",
+              });
+            }}
+            className="hero-right mx-auto mt-6 p-2 font-mono text-[10px] uppercase tracking-[0.3em] text-bone-dim hover:text-white"
+          >
+            ↓ Scroll
+          </a>
         </div>
-
-        {/* Subtitle row */}
         <div
-          className="hero-sub mt-6 flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:justify-between md:text-left"
-          style={{ opacity: 0 }}
+          className="story pointer-events-none absolute inset-0 hidden"
+          aria-hidden="true"
         >
-          <div>
-            <p className="font-graffiti text-3xl leading-none text-bone md:text-5xl">
-              Creative Developer
-            </p>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.25em] text-bone-faint">
-              Joey Montani
-            </p>
+          <div className="last-word absolute inset-0 grid place-items-center">
+            <div className="w-[min(70vw,600px)]">
+              <Handwriting text="& unforgettable" />
+            </div>
           </div>
-          <p className="max-w-md text-balance text-sm leading-relaxed text-bone-dim">
-            Digital creator working across{" "}
-            <span className="text-chalk">visuals</span>,{" "}
-            <span className="text-chalk">software</span> and{" "}
-            <span className="text-chalk">digital art</span> — at the crossroads
-            of design, code and AI, built to leave a mark.
-          </p>
+          <canvas className="absolute inset-0 h-full w-full" />
+          <div className="chapter">I turn ideas</div>
+          <div className="chapter">
+            into interfaces
+            <br />
+            that feel
+          </div>
         </div>
       </div>
-
-      {/* Scroll cue */}
-      <a
-        href="#identity"
-        className="hero-cue relative z-10 mx-auto mt-8 font-mono text-[10px] uppercase tracking-[0.3em] text-bone-faint transition-colors hover:text-bone"
-        style={{ opacity: 0 }}
-      >
-        ↓ Scroll
-      </a>
     </section>
   );
 }
