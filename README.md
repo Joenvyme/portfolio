@@ -9,7 +9,7 @@ Dark, "negative" identity: near-black background, light type, a giant centered w
 - [Next.js 14](https://nextjs.org/) (App Router)
 - [Tailwind CSS](https://tailwindcss.com/)
 - Three.js and GSAP for the scroll sequence, with a static version for reduced motion and devices without WebGL 2
-- Type: [Syne](https://fonts.google.com/specimen/Syne) (display), [Space Mono](https://fonts.google.com/specimen/Space+Mono) (accents), Inter (body) via `next/font`
+- Syne, Space Mono and Inter for interface text. Sedgwick Ave Display and Herr Von Muellerhoff provide the two animated lettering styles via `next/font`.
 
 ## Sections
 

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "../lib/gsap";
-import Handwriting from "./Handwriting";
+import Lettering from "./Lettering";
 
 function Wordmark() {
   return (
@@ -64,25 +64,22 @@ export default function Hero() {
           1.65,
         );
         intro
-          .from(
-            select(".typed span"),
-            { display: "none", duration: 0.01, stagger: 0.085 },
-            2.25,
+          .fromTo(
+            select(".typed"),
+            { width: 0 },
+            {
+              width: "100%",
+              duration: 1.65,
+              ease: "steps(12)",
+            },
+            2.26,
           )
           .fromTo(
             select(".cursor"),
-            { opacity: 0 },
-            { opacity: 1, duration: 0.01 },
-            2.2,
-          )
-          .to(select(".cursor"), {
-            opacity: 0,
-            duration: 0.38,
-            ease: "steps(1)",
-            repeat: 5,
-            yoyo: true,
-          })
-          .set(select(".cursor"), { opacity: 0 });
+            { visibility: "hidden" },
+            { visibility: "visible", duration: 0.01 },
+            2.12,
+          );
       });
       media.add(
         "(prefers-reduced-motion: no-preference) and (min-height: 500px)",
@@ -108,9 +105,9 @@ export default function Hero() {
             });
             if (!context) return;
             const scene = createJourney(canvas, context);
-            const state = { travel: 0, light: 0, pop: 0, drop: 0 };
+            const state = { travel: 0, light: 0, pop: 0, lift: 0 };
             const draw = () =>
-              scene.draw(state.travel, state.light, state.pop, state.drop);
+              scene.draw(state.travel, state.light, state.pop, state.lift);
             const story = gsap.timeline({ paused: true, onUpdate: draw });
             cleanup = () => {
               story.scrollTrigger?.kill();
@@ -139,41 +136,21 @@ export default function Hero() {
                 0,
               )
               .to(select(".intro"), { autoAlpha: 0, duration: 0.24 }, 1.22)
-              .to(state, { travel: 1, duration: 7, ease: "none" }, 0)
+              .to(state, { travel: 7, duration: 7, ease: "none" }, 0)
               .to(state, { light: 0.96, duration: 1 }, 0.35)
               .to(state, { light: 0, duration: 0.65 }, 5.85);
-            select(".chapter").forEach((line, i) => {
-              const time = 1.12 + i * 2.18;
-              story
-                .fromTo(
-                  line,
-                  { opacity: 0, scale: 0.46 },
-                  { opacity: 1, scale: 1, duration: 0.76 },
-                  time,
-                )
-                .to(
-                  line,
-                  { scale: 1.05, duration: 0.76, ease: "none" },
-                  time + 0.76,
-                )
-                .to(
-                  line,
-                  { opacity: 0, scale: 1.7, ease: "power2.in", duration: 0.62 },
-                  time + 1.52,
-                );
-            });
             story
               .to(state, { pop: 1, ease: "power3.out", duration: 0.42 }, 5.5)
-              .to(state, { drop: 1, ease: "none", duration: 1.48 }, 7);
+              .to(state, { lift: 1, ease: "none", duration: 2.25 }, 6.55);
             write(
               story,
               Array.from(
                 section.querySelectorAll<SVGPathElement>(".last-word path"),
               ),
-              8.15,
-              1.46,
+              7.82,
+              1.67,
             );
-            story.to({}, { duration: 0.39 });
+            story.to({}, { duration: 0.51 });
             ScrollTrigger.create({
               trigger: section,
               start: "top top",
@@ -240,30 +217,16 @@ export default function Hero() {
                   className="hero-avatar h-auto w-[min(60vw,41svh)] animate-float drop-shadow-[0_25px_60px_#0009] md:w-[min(37vw,53svh,480px)]"
                 />
               </div>
-              <div
-                aria-hidden="true"
-                className="hero-outline pointer-events-none absolute inset-0 hidden items-center justify-center md:flex"
-              >
-                <Wordmark />
-              </div>
             </div>
             <div className="flex flex-col items-center gap-5 text-center md:flex-row md:items-end md:justify-between md:text-left">
               <div className="hero-left">
-                <p className="role mx-auto w-[min(72vw,330px)] text-chalk md:mx-0 md:w-[min(38vw,400px)]">
+                <p className="role mx-auto w-[min(79vw,345px)] text-bone md:mx-0 md:w-[min(39vw,412px)]">
                   <span className="sr-only">Creative Developer</span>
-                  <Handwriting text="Creative Developer" />
+                  <Lettering role />
                 </p>
-                <p className="mt-1 inline-flex min-h-4 w-[20ch] items-center whitespace-nowrap text-left font-mono text-xs uppercase tracking-[0.28em] text-bone-dim">
-                  <span className="sr-only">Joey Montani</span>
-                  <span aria-hidden="true" className="typed whitespace-pre">
-                    {Array.from("Joey Montani").map((letter, i) => (
-                      <span key={i}>{letter}</span>
-                    ))}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="cursor ml-1 inline-block h-2.5 w-2.5 bg-chalk opacity-0"
-                  />
+                <p className="typewriter mx-auto font-mono text-sm uppercase text-chalk md:mx-1">
+                  <span className="typed">Joey Montani</span>
+                  <span aria-hidden="true" className="cursor" />
                 </p>
               </div>
               <p className="hero-right max-w-sm text-balance text-sm leading-relaxed text-bone-dim">
@@ -300,17 +263,11 @@ export default function Hero() {
           aria-hidden="true"
         >
           <div className="last-word absolute inset-0 grid place-items-center">
-            <div className="w-[min(70vw,600px)]">
-              <Handwriting text="& unforgettable" />
+            <div className="w-[min(78vw,68svh,650px)] -rotate-3 text-chalk">
+              <Lettering />
             </div>
           </div>
           <canvas className="absolute inset-0 h-full w-full" />
-          <div className="chapter">I turn ideas</div>
-          <div className="chapter">
-            into interfaces
-            <br />
-            that feel
-          </div>
         </div>
       </div>
     </section>

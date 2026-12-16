@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { Syne, Space_Mono, Inter, Sedgwick_Ave_Display } from "next/font/google";
+import {
+  Syne,
+  Space_Mono,
+  Inter,
+  Sedgwick_Ave_Display,
+  Herr_Von_Muellerhoff,
+} from "next/font/google";
 import "./globals.css";
 
 const syne = Syne({
@@ -29,6 +35,13 @@ const graffiti = Sedgwick_Ave_Display({
   display: "swap",
 });
 
+const signature = Herr_Von_Muellerhoff({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-signature",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Joenvyme — Creative Developer",
   description:
@@ -53,7 +66,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${syne.variable} ${spaceMono.variable} ${inter.variable} ${graffiti.variable}`}
+      className={`${syne.variable} ${spaceMono.variable} ${inter.variable} ${graffiti.variable} ${signature.variable}`}
     >
       <body>{children}</body>
     </html>

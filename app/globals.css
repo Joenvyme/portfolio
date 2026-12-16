@@ -57,7 +57,6 @@
     text-wrap: balance;
   }
 
-
   .glow-radial {
     background: radial-gradient(
       60% 60% at 50% 40%,
@@ -108,20 +107,37 @@
   }
 }
 
-.chapter {
-  @apply absolute inset-0 grid place-content-center text-center font-display font-semibold leading-none tracking-tight;
-  font-size: min(10vw, 14vh, 8rem);
-  text-shadow:
-    0 3px 30px #000,
-    0 0 80px #000;
-  background: radial-gradient(ellipse at center, #0a0a0bc9, transparent 62%);
+.typewriter {
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.21em;
+  width: calc(12ch + 12 * 0.21em);
+  white-space: pre;
 }
-
-.hero-outline {
-  mask: url("/3D Head_no-background.png") center / min(37vw, 53svh, 480px) auto
-    no-repeat;
-  -webkit-text-stroke: 1.4px rgba(245, 244, 240, 0.8);
-  color: transparent;
+.typed {
+  flex: none;
+  overflow: hidden;
+}
+.cursor {
+  width: 0.72em;
+  height: 1.08em;
+  margin-left: 0.12em;
+  flex: none;
+  background-color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cursor {
+    animation: blink 1.08s steps(1) 4.12s infinite;
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
 }
 
 @media (max-height: 640px) {
